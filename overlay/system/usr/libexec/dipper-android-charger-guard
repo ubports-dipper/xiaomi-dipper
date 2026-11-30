@@ -32,7 +32,13 @@ for f in \
 do
     [ -f "$R/$f" ] || continue
     out="$D/$(echo "$f" | tr / _)"
-    sed 's/^on charger[[:space:]]*$/on dipper-charger-disabled/' "$R/$f" > "$out"
+    # Also drop Xiaomi's displaycount (MIUI display stats, started at
+    # boot_completed): when it opens /dev/dri/card0 before the composer, it
+    # becomes DRM master, the composer's buffer imports fail with EACCES
+    # ("CreateFbId failed ... error 13") and the panel stays black.
+    sed -e 's/^on charger[[:space:]]*$/on dipper-charger-disabled/' \
+        -e 's/^\([[:space:]]*\)start displaycount[[:space:]]*$/\1# start displaycount (disabled by dipper)/' \
+        "$R/$f" > "$out"
     chmod 644 "$out"
     if mount --bind "$out" "$R/$f" 2>> "$LOG"; then
         msg="disabled 'on charger' in /$f"
